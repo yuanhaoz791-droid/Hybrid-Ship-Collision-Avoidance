@@ -1,0 +1,33 @@
+package rules;
+
+import com.colregs.*;
+import com.colregs.Situation.*;
+
+/**
+ * [逻辑修正版]
+ * 此规则的逻辑被彻底简化，以修复之前的缺陷。
+ * 它不再检查几何关系，而是简单地监控一个已存在的“正常对遇”局面。
+ */
+ /*
+rule "Rule 14c: Urgent Override for Head-On (Distance Trigger)"
+    salience 590
+    when
+        // 触发条件 1: 内存中已经存在一个“正常对遇”局面
+        // 并且该局面的优先级尚未被提升（状态锁）
+        $situation: Situation(
+            type == EncounterType.HEAD_ON,
+            priority < 500 
+        )
+
+        // 触发条件 2: 两船的距离小于2海里
+        // 这是唯一的动态触发条件，简单、直接且可靠。
+        Ship(id == "OwnShip", distanceToTarget < 3704.0) // 2海里 = 3704米
+
+    then
+        // [核心] "修改"现有的 Situation 对象，将其优先级提升到紧急级别
+        System.out.println("\n>>> DROOLS OVERRIDE: Head-on situation escalated to URGENT based on distance trigger! <<<\n");
+        modify($situation) {
+            setPriority(590); // 设定一个非常高的紧急优先级
+        }
+end
+*/

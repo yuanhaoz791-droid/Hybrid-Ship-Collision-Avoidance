@@ -1,0 +1,40 @@
+// 文件位置: src/main/resources/rules/Rule_17_UrgentCrossingStandOn.drl (最终锁定版)
+package rules;
+
+import com.colregs.*;
+import com.colregs.Situation.*;
+
+// 这个规则的名称可以保持为 Rule 18，或者根据您的规范修改
+rule "Rule 18: Urgent Override for Stand-On Vessel"
+    // salience 极高，确保它在所有常规局面判断之后，有机会重新评估
+    salience 600
+    when
+        // 触发条件 1: 本船存在
+        ownShip: Ship(id == "OwnShip")
+        
+        // 触发条件 2: 目标船在近距离 (小于2海里)
+        targetShip: Ship(id == "TargetShip", distanceToTarget < 5556.0)
+
+        // 触发条件 3: 几何关系上，本船确实是直航船
+        eval(
+            ownShip.getRelativeBearing() > -112.5 && ownShip.getRelativeBearing() <= -5.0 &&
+            !CollisionAvoidanceHelper.isHeadOnSituation(ownShip, targetShip) && 
+            !CollisionAvoidanceHelper.isOvertakingSituation(targetShip, ownShip)
+        )
+
+        // [!!!!!!!!!!!!!!!!!! 核心修正 !!!!!!!!!!!!!!!!!!]
+        // 触发条件 4: 当前存在一个“直航”局面，并且其优先级“尚未”被提升到紧急级别。
+        // 这就是防止规则重复触发的“状态锁”。
+        // 一旦优先级被提升到580，下个周期 `priority < 500` 将为 false，规则不再触发。
+        $situation: Situation(
+            type == EncounterType.CROSSING_STAND_ON,
+            priority < 500 
+        )
+
+    then
+        // [核心] "修改"现有的 Situation 对象，将其优先级提升到紧急级别
+        System.out.println("\n>>> DROOLS OVERRIDE: Stand-on situation escalated to URGENT due to close proximity! TRIGGERED ONCE. <<<\n");
+        modify($situation) {
+            setPriority(580); // 设定一个非常高的紧急优先级
+        }
+end

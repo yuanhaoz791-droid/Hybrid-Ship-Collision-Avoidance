@@ -1,0 +1,72 @@
+// Fuzzy Control Language for assessing ship collision risk (三维模型版)
+FUNCTION_BLOCK CollisionRisk
+
+// [核心修改] 定义三个输入变量
+VAR_INPUT
+    dcpa : REAL;
+    tcpa : REAL;
+    distance: REAL; // 新增：当前距离
+END_VAR
+
+VAR_OUTPUT
+    risk : REAL;
+END_VAR
+
+// --- Fuzzify Inputs ---
+FUZZIFY dcpa
+    TERM safe := (2778, 0) (3704, 1) (20000, 1);     // > 2 NM
+    TERM close := (926, 0) (1852, 1) (2778, 0);       // 0.5 - 1.5 NM
+    TERM critical := (0, 1) (926, 1) (1852, 0);      // < 1 NM
+END_FUZZIFY
+
+FUZZIFY tcpa
+    TERM distant := (900, 0) (1200, 1) (20000, 1);    // > 20 min
+    TERM medium := (480, 0) (720, 1) (900, 0);        // 8 - 15 min
+    TERM imminent := (0, 1) (480, 1) (720, 0);       // < 12 min
+END_FUZZIFY
+
+// [新增] Fuzzify 当前距离
+FUZZIFY distance
+    // 5海里 (9260m) 外被认为是绝对安全
+    TERM far := (7408, 0) (9260, 1) (30000, 1);      // 4 - 5 NM
+    // 2-4海里是警戒区
+    TERM caution := (3704, 0) (5556, 1) (7408, 0);     // 2 - 4 NM
+    // 2海里 (3704m) 内是危险区，即船舶领域
+    TERM danger_zone := (0, 1) (3704, 1) (5556, 0);   // < 3 NM
+END_FUZZIFY
+
+
+DEFUZZIFY risk
+    TERM low      := (0, 1) (25, 0);
+    TERM medium   := (25, 0) (50, 1) (75, 0);
+    TERM high     := (60, 0) (80, 1) (100, 0);
+    TERM critical := (75, 0) (100, 1);
+    METHOD : COG;
+    DEFAULT := 0;
+END_DEFUZZIFY
+
+// [核心修改] 规则库现在可以编写更复杂的、三维的规则
+RULEBLOCK No1
+    AND : MIN;
+    ACT : MIN;
+    ACCU : MAX;
+
+    // 经典规则
+    RULE 1 : IF dcpa IS critical AND tcpa IS imminent THEN risk IS critical;
+    RULE 2 : IF dcpa IS critical AND tcpa IS medium THEN risk IS high;
+    RULE 3 : IF dcpa IS close AND tcpa IS imminent THEN risk IS high;
+    RULE 4 : IF dcpa IS close AND tcpa IS medium THEN risk IS medium;
+
+    // 基于安全领域的规则
+    // 规则5: 如果目标船已经侵入危险领域(danger_zone)，无论DCPA/TCPA如何，风险至少是高的
+    RULE 5 : IF distance IS danger_zone THEN risk IS high;
+    
+    // 规则6: 如果目标船在警戒区(caution)，并且TCPA并非遥远，风险是中等的
+    RULE 6 : IF distance IS caution AND tcpa IS NOT distant THEN risk IS medium;
+
+    // 规则7: 只有当所有指标都安全时，风险才为低
+    RULE 7 : IF dcpa IS safe AND tcpa IS distant AND distance IS far THEN risk IS low;
+
+END_RULEBLOCK
+
+END_FUNCTION_BLOCK

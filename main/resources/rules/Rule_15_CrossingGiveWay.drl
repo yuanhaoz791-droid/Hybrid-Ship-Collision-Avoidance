@@ -1,0 +1,45 @@
+// 文件位置: src/main/resources/rules/Rule_15_CrossingGiveWay.drl (最终简化版)
+package rules;
+
+import com.colregs.*;
+import com.colregs.ActionIntent.*;
+import com.colregs.Situation.*;
+
+// 规则15(a): 正常交叉相遇（让路船）
+rule "Rule 15a: Assess for Crossing Give-Way (Normal)"
+    salience 10
+    when
+        not (Situation())
+        $thresholds: ActionThresholds()
+        Ship(
+            id == "OwnShip",
+            fuzzyRiskLevel > $thresholds.riskThresholdForAction,
+            relativeBearing >= $thresholds.giveWayBearingStart && relativeBearing < $thresholds.giveWayBearingEnd,
+            distanceToTarget >= 1852.0
+        )
+    then
+        insert(new Situation(EncounterType.CROSSING_GIVE_WAY, 90));
+        // ManeuverDecision 仍然有用，可以用于记录或未来的扩展，此处保留
+        insert(new ManeuverDecision(ActionType.ALTER_COURSE, ActionParameter.STARBOARD));
+end
+
+/*
+// 规则15(b): 紧迫交叉相遇（让路船）
+rule "Rule 15b: Assess for Crossing Give-Way (Urgent)"
+    salience 100
+    when
+        not (Situation())
+        $thresholds: ActionThresholds()
+        Ship(
+            id == "OwnShip",
+            fuzzyRiskLevel > $thresholds.riskThresholdForAction,
+            relativeBearing >= $thresholds.giveWayBearingStart && relativeBearing < $thresholds.giveWayBearingEnd,
+            distanceToTarget < 1852.0
+        )
+    then
+        System.out.println("DROOLS DETECTED URGENT CROSSING: Initial distance is less than 1 NM.");
+        // [核心修改] 只插入一个高优先级的Situation。Java端的StrategyFactory将据此选择紧急策略。
+        insert(new Situation(EncounterType.CROSSING_GIVE_WAY, 500));
+        // DELEGATE_TO_JAVA 相关的 ManeuverDecision 已被移除。
+end
+*/

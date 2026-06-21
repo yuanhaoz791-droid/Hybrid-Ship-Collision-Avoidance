@@ -1,0 +1,29 @@
+// 文件位置: src/main/resources/rules/Rule_00_Configuration.drl (简化版)
+package rules;
+
+declare ActionThresholds
+    shipType                 : String
+    riskThresholdForAction   : double
+    headOnAngleThreshold     : double
+    overtakeAngleThreshold   : double
+    giveWayBearingStart      : double
+    giveWayBearingEnd        : double
+end
+
+// "declare UrgentStateFlag" 已被删除
+
+rule "Load Default Action Thresholds for Standard Ship"
+    salience 10000
+    when
+        not(ActionThresholds())
+    then
+        System.out.println("DROOLS CONFIG: Loading default action thresholds.");
+        insert(new ActionThresholds(
+            "Standard",
+            30.0,
+            15.0,
+            112.5,
+            5.0,
+            112.5
+        ));
+end

@@ -1,0 +1,39 @@
+// 文件位置: src/main/resources/rules/Rule_08_ActionToAvoidCollision.drl (纯日志注解版)
+package rules;
+
+import com.colregs.ManeuverDecision;
+import com.colregs.ActionIntent.ActionType;
+import com.colregs.Situation;
+
+// 这个规则不再需要导入任何自定义的约束或注解类
+
+rule "Rule 8: Log Application of 'Good Seamanship' Principles"
+    // 较低的优先级，确保在主要决策（Situation）确定后才触发
+    salience -10 
+    when
+        // 触发条件 1: 存在一个有效的避碰决策
+        $decision: ManeuverDecision(primaryAction != ActionType.MAINTAIN)
+        
+        // 触发条件 2: 存在一个具体的会遇局面
+        // 我们将局面类型绑定到变量 $type，以便在日志中打印
+        $situation: Situation($type: type)
+        
+    then
+        // [核心] then 部分现在只包含一条 System.out.println 语句
+        // 这条语句会像其他日志一样被输出到控制台，并被 ReasoningLogger 捕获到日志文件中
+        // 它清晰地声明了系统接下来将要考量的原则
+        
+        System.out.println(
+            "\n==================== PRINCIPLE GUIDANCE (RULE 8) ====================\n" +
+            "INFO: For the current situation '" + $type + "', the following principles\n" +
+            "      of 'Good Seamanship' will now guide the tactical planning:\n" +
+            "      - Action must be POSITIVE and made in AMPLE TIME.\n" +
+            "      - Maneuver should be LARGE enough to be readily apparent.\n" +
+            "      - Result in passing at a SAFE DISTANCE.\n" +
+            "      (These constraints are implemented within the active Strategy class).\n" +
+            "======================================================================\n"
+        );
+        
+        // 注意：这里没有 insert, delete, modify 等任何操作。
+        // 此规则对工作内存的状态零影响。
+end

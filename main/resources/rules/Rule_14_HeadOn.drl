@@ -1,0 +1,33 @@
+package rules;
+
+import com.colregs.*;
+import com.colregs.ActionIntent.*;
+import com.colregs.Situation.*;
+
+/**
+ * [最终简化版]
+ * 此文件现在只负责识别和创建“正常”的对遇局面。
+ * 所有关于紧迫局面的判断逻辑已被移除，并移交给了 Rule_14_UrgentHeadOn.drl 文件。
+ */
+rule "Rule 14a: Assess for Head-On (Normal)"
+    // 优先级较高，确保对遇局面能被优先识别
+    salience 30
+    when
+        // [核心修复] 增加此条件：仅当工作内存中不存在任何Situation时，此规则才可能触发。
+        // 这可以防止在PPO做出微小转向后，旧的Situation被撤回，然后又被重新插入，
+        // 从而稳定了局面判断，解决了单步循环的问题。
+        not (Situation())
+        
+        $thresholds: ActionThresholds()
+        ownShip: Ship(id == "OwnShip", fuzzyRiskLevel > $thresholds.riskThresholdForAction)
+        targetShip: Ship(id == "TargetShip")
+
+        // 核心条件：几何上构成对遇
+        eval(CollisionAvoidanceHelper.isHeadOnSituation(ownShip, targetShip))
+    then
+        // 只插入一个标准优先级的 Situation 对象
+        insert(new Situation(EncounterType.HEAD_ON, 100));
+        insert(new ManeuverDecision(ActionType.ALTER_COURSE, ActionParameter.STARBOARD));
+end
+
+// [核心] Rule 14b (旧的紧迫对遇判定) 已被完全删除。

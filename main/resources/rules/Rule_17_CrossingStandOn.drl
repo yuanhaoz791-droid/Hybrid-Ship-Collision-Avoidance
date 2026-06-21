@@ -1,0 +1,26 @@
+// 文件位置: src/main/resources/rules/Rule_17_CrossingStandOn.drl (最终修正版)
+package rules;
+
+import com.colregs.*;
+import com.colregs.ActionIntent.*;
+import com.colregs.Situation.*;
+import org.kie.api.runtime.ClassObjectFilter;
+
+rule "Rule 17: Assess for Stand-On"
+    salience 5
+    when
+        // [核心修正] 增加此条件，确保规则只触发一次，避免持续干扰。
+        not (Situation())
+
+        ownShip: Ship(id == "OwnShip", fuzzyRiskLevel > 10.0)
+        targetShip: Ship(id == "TargetShip")
+        eval(
+            ownShip.getRelativeBearing() > -112.5 && ownShip.getRelativeBearing() <= -5.0 &&
+            !CollisionAvoidanceHelper.isHeadOnSituation(ownShip, targetShip) && 
+            !CollisionAvoidanceHelper.isOvertakingSituation(targetShip, ownShip)
+        )
+    then
+        insert(new Situation(EncounterType.CROSSING_STAND_ON, 80));
+        insert(new ManeuverDecision(ActionType.MAINTAIN, ActionParameter.NONE));
+end
+

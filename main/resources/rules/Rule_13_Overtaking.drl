@@ -1,0 +1,61 @@
+package rules;
+
+import com.colregs.*;
+import com.colregs.ActionIntent.*;
+import com.colregs.Situation.*;
+import com.colregs.utils.Vector2;
+
+/**
+ * [最终正确逻辑版]
+ * 统一所有追越判定逻辑，并使用正确的数学符号。
+ * 叉乘 det < 0  => 在右舷 (Starboard) -> 正常追越
+ * 叉乘 det > 0  => 在左舷 (Port)     -> 紧迫追越
+ */
+/*
+// 规则 1: 优先判定紧迫追越 (从左后方)
+rule "Rule 13 - Assess for Overtaking (Urgent from Port Quarter)"
+    salience 30
+    when
+        not (Situation())
+        $thresholds: ActionThresholds()
+        $ownShip: Ship(id == "OwnShip", fuzzyRiskLevel > $thresholds.riskThresholdForAction)
+        $targetShip: Ship(id == "TargetShip")
+
+        eval(CollisionAvoidanceHelper.isOvertakingSituation($ownShip, $targetShip))
+
+        // [最终修正] 使用正确的数学逻辑：det > 0 表示在左舷
+        eval(
+            Vector2.det(
+                $targetShip.getVelocityVector(), 
+                Vector2.subtract($ownShip.getPositionVector(), $targetShip.getPositionVector())
+            ) > 0
+        )
+    then
+        System.out.println("\n>>> DROOLS DIRECT ASSESSMENT: Situation is URGENT OVERTAKING from Port Quarter! <<<\n");
+        insert(new Situation(EncounterType.OVERTAKING, 585));
+end
+*/
+
+// 规则 2: 如果不是紧迫追越，再判定为正常追越 (从右后方或正后方)
+rule "Rule 13 - Assess for Overtaking (Normal)"
+    salience 20
+    when
+        not (Situation())
+        $thresholds: ActionThresholds()
+        $ownShip: Ship(id == "OwnShip", fuzzyRiskLevel > $thresholds.riskThresholdForAction)
+        $targetShip: Ship(id == "TargetShip")
+
+        eval(CollisionAvoidanceHelper.isOvertakingSituation($ownShip, $targetShip))
+
+        // [最终修正] 使用正确的数学逻辑：det <= 0 表示在右舷或正后方
+        eval(
+            Vector2.det(
+                $targetShip.getVelocityVector(), 
+                Vector2.subtract($ownShip.getPositionVector(), $targetShip.getPositionVector())
+            ) <= 0
+        )
+    then
+        System.out.println("\n>>> DROOLS DIRECT ASSESSMENT: Situation is NORMAL OVERTAKING. <<<\n");
+        insert(new Situation(EncounterType.OVERTAKING, 95));
+        insert(new ManeuverDecision(ActionType.ALTER_COURSE, ActionParameter.STARBOARD));
+end
